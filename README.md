@@ -846,9 +846,39 @@ The two are orthogonal: a synthesis is reached by argument whether the
 question was factual or evaluative. A `positions` synthesis **may** still
 take a position — Aufhebung produces a new position rather than surveying and
 declining — but it says what would move it, and `unresolved` is where it
-records that the question is not one evidence closes. Recording an evaluative
-conclusion as `reconciliation` is invalid: no factual disagreement was
-settled.
+records that the question is not one evidence closes. It may equally hold its
+inputs open and conclude nothing, and it records which in `concludes`.
+Recording an evaluative conclusion as `reconciliation` is invalid: no factual
+disagreement was settled.
+
+**`concludes`** is a boolean, valid only on `method: positions`, and in the
+canonical order it immediately follows `method`. `concludes: true` means the
+synthesis reaches an evaluative conclusion; `concludes: false` means it holds
+its inputs in tension and concludes nothing:
+
+```yaml
+method: positions
+concludes: false
+content: Both are held. Neither has been given up.
+unresolved: Whether these are one want or two.
+```
+
+`synthesis_create` requires it on a `positions` synthesis and refuses it on
+any other method, since a `reconciliation` or a `qualification` always
+concludes. A `positions` synthesis written before the field existed is valid
+and is read as `concludes: true`. Validators report it as
+`positions_without_concludes`, in aggregate, because the file cannot be
+corrected. `concludes` on another method fails validation as
+`concludes_not_positions`, and the file is still read. A `concludes` that is not a
+boolean fails validation.
+
+It is a field and not a fourth method because the question asked is the
+same either way. Only its outcome differs, and only for `positions`. It is
+not named `resolved`, which would read as the opposite of `unresolved` when
+the two say different things: a concluding synthesis still records what
+would move it. Nor is it named `held`, which is already an `evidential` value
+meaning something else. How held-open syntheses are tracked once newer ones
+absorb them is in [Conflict semantics](#conflict-semantics).
 
 Marking a claim `held` does not exempt it from reconciliation. Two conflicting
 positions are still unsynthesised and still want a synthesis — one of a
@@ -1234,6 +1264,10 @@ that. For a particular (or merge equivalence class):
 - **stale** — non-withdrawn claims and syntheses with `subject` in the class
   that cite a withdrawn object, directly or transitively, through `inputs` or
   `basis`.
+- **open** — non-withdrawn syntheses with `subject` in the class and
+  `concludes: false` that are `current` or in its transitive `inputs`, and
+  that no other synthesis in that lineage carrying `concludes` cites directly
+  as an input. Empty when `current` is absent.
 
 An object is **withdrawn** when it is retracted or its `content` is
 [redacted](#redaction). Until redaction existed the two words meant the same
@@ -1241,7 +1275,26 @@ thing.
 
 **The current belief about a particular is `current`**, even when claims
 post-date it. Those later claims are not silently the new belief; they are
-surfaced as `unsynthesised` until a synthesis absorbs them.
+surfaced as `unsynthesised` until a synthesis absorbs them. A `current`
+carrying `concludes: false` is not a belief: it is identified as **held
+open**.
+
+**A held tension stays visible after it is absorbed.** Any later synthesis
+about the particular must cite the previous `current`, even one about an
+unrelated question, so a held-open synthesis soon sits deep in the lineage.
+`open` keeps it in view:
+
+- a synthesis with `concludes: true` that cites it **settles** it;
+- a synthesis with `concludes: false` that cites it **carries it forward**,
+  and `open` lists the newer one in its place;
+- a `reconciliation` or `qualification` that cites it leaves it open.
+
+A held-open synthesis not yet in the lineage of `current` is not in `open`;
+it is `unsynthesised`, like anything else not absorbed. A later claim about
+the particular reopens a held tension exactly as it reopens any synthesis: the
+claim is `unsynthesised` and the particular is reported. A `positions`
+synthesis without `concludes` is read as concluding, so it is never in `open`
+and it settles what it cites.
 
 `conflict_detect` reports a particular when:
 
@@ -1251,7 +1304,8 @@ surfaced as `unsynthesised` until a synthesis absorbs them.
 
 The suggested synthesis priority is `|unsynthesised| + |stale|`. Whether any
 two members actually contradict is the reasoning harness's judgement, not the
-tool's.
+tool's. `open` is returned with each particular reported, but never causes a
+report or adds to priority: a tension held on purpose is not outstanding work.
 
 Two consequences follow:
 
@@ -1772,7 +1826,8 @@ or of a segment for M or later.
 Baseline fields: every entry has `id` and `type`; particulars have `uri`;
 claims and syntheses have `subject`; syntheses have `inputs`; claims that
 carry a `basis` have `basis`, so staleness through a basis can be computed from
-the index alone; merges have
+the index alone; syntheses that carry `concludes` have `concludes`, so `open`
+can be computed from the index alone; merges have
 `uris`; promotions have `claims` and `scope`. Entries MAY also carry `scope`,
 `topics`, `timestamp`, and `author` and `document-author` — the last two
 mirroring the object's `source.author` and `source.document.author` as
@@ -1898,14 +1953,14 @@ areas.
 
 | Tool | Description |
 |---|---|
-| `synthesis_create(particular_id, content, inputs[], unresolved, source)` | Record a synthesis the calling LLM has already reasoned. `particular_id` accepts an id, URI, label, or alias and MUST be supplied — the subject is never derived from the inputs. `source.harness` is required. The LLM reasons; this tool stores. |
+| `synthesis_create(particular_id, content, inputs[], unresolved, source, concludes?)` | Record a synthesis the calling LLM has already reasoned. `particular_id` accepts an id, URI, label, or alias and MUST be supplied — the subject is never derived from the inputs. `source.harness` is required. `concludes` is required when the synthesis's `method` is `positions` and refused with any other method. A synthesis written with `concludes: true` that settles a member of `open` names each one settled in the response (see [Conflict semantics](#conflict-semantics)). The LLM reasons; this tool stores. |
 
 ### Query Tools
 
 | Tool | Description |
 |---|---|
-| `knowledge_recall(particular_id \| query, author?, scope, include_retracted, limit, entry_limit?)` | Retrieve claims and syntheses about a particular or topic, or by `author` — an id, URI, label, or alias — returning objects asserted by or reported from that particular's merge class, each carrying `relations` — a set of `asserted` and/or `reported`, never empty. Combinable with the other filters. Returns in lineage order, identifying `current`. Operates across merged particulars. A `query` is first resolved to particulars and then recalled exactly as by particular, each result carrying `resolution` — `label`, `alias`, `lexical`, or `semantic` — saying how it was found (see [Recall by query](#recall-by-query)); there `limit` bounds the number of particulars. `entry_limit`, a positive integer, bounds the entries each particular returns: `current` is kept first, then unsynthesised entries, then (by query) matched ones, most recent first, and each particular reports how many the cap `omitted` (see [Bounding a recall](#bounding-a-recall)). Without it, nothing is capped. `include_retracted` governs every [withdrawn](#conflict-semantics) object — retracted or content-redacted; with it, a redacted object is returned as its file stands, without the redacted fields. |
-| `conflict_detect(particular_id \| claim_ids[])` | Return the structural `current` / `unsynthesised` / `stale` sets and a suggested synthesis priority (see [Conflict semantics](#conflict-semantics)). Judging actual contradiction is left to the harness. |
+| `knowledge_recall(particular_id \| query, author?, scope, include_retracted, limit, entry_limit?)` | Retrieve claims and syntheses about a particular or topic, or by `author` — an id, URI, label, or alias — returning objects asserted by or reported from that particular's merge class, each carrying `relations` — a set of `asserted` and/or `reported`, never empty. Combinable with the other filters. Returns in lineage order, identifying `current` — as held open when it carries `concludes: false` — and returns each particular's `open` set. Operates across merged particulars. A `query` is first resolved to particulars and then recalled exactly as by particular, each result carrying `resolution` — `label`, `alias`, `lexical`, or `semantic` — saying how it was found (see [Recall by query](#recall-by-query)); there `limit` bounds the number of particulars. `entry_limit`, a positive integer, bounds the entries each particular returns: `current` is kept first, then unsynthesised entries, then (by query) matched ones, most recent first, and each particular reports how many the cap `omitted` (see [Bounding a recall](#bounding-a-recall)). Without it, nothing is capped. `include_retracted` governs every [withdrawn](#conflict-semantics) object — retracted or content-redacted; with it, a redacted object is returned as its file stands, without the redacted fields. |
+| `conflict_detect(particular_id \| claim_ids[])` | Return the structural `current` / `unsynthesised` / `stale` / `open` sets and a suggested synthesis priority (see [Conflict semantics](#conflict-semantics)). `open` never causes a particular to be reported. Judging actual contradiction is left to the harness. |
 | `lineage_trace(claim_id, depth)` | Traverse the provenance chain of any claim or synthesis — synthesis `inputs` by role, an inferred claim's `basis` labelled `basis`, and `superseded-by` successors — visiting each object once. Returns a structured tree. |
 
 ### Federation Tools
@@ -2399,12 +2454,14 @@ distinction governs how it is reported. A *finding about an object* is
 something someone might act on at that object — drift on a claim's source, a
 synthesis wider than its inputs, an unverifiable defect, a dangling
 reference (including a dangling `basis` id), a `basis` on a claim that isn't
-`inferred` (`basis_not_inferred`), an object whose text may restate a
+`inferred` (`basis_not_inferred`), `concludes` on a synthesis whose method
+isn't `positions` (`concludes_not_positions`), an object whose text may restate a
 redacted one (`restates_redacted`), a document hash that is malformed
 (`hash_malformed`) — and is reported per object, because the object is the unit of
 action. A *fact about the corpus* carries no per-object action — an
 `undeclared` evidential, an inferred claim without a basis
-(`inferred_without_basis`), a legacy compatibility marker, a document that
+(`inferred_without_basis`), a `positions` synthesis without `concludes`
+(`positions_without_concludes`), a legacy compatibility marker, a document that
 cannot be verified, an author name that resolves to no particular or to
 several, a signature over a since-redacted field (`signature_redacted`), a
 hash accepted in a form other than canonical (`hash_noncanonical`) —
