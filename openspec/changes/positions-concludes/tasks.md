@@ -23,13 +23,13 @@
 ## 3. Close out
 
 - [x] 3.1 Verify each scenario in the delta specs is answered by a normative sentence in README.md.
-- [ ] 3.2 Open an issue on particulars-cli for the implementation:
+- [x] 3.2 Open an issue on particulars-cli for the implementation (nodelogicau/particulars-cli#37):
   - `synthesis create --concludes` and the MCP parameter;
   - write-time refusal, and naming settled open syntheses in the response;
   - `concludes_not_positions` and `positions_without_concludes` in validate;
   - the `open` set in `conflict_detect` and `knowledge_recall`;
   - index entries carrying `concludes`;
   - the skill text.
-- [ ] 3.3 Comment on #75 linking the change, and close it when the change is archived.
-- [ ] 3.4 Comment on nodelogicau/executive#6 that ADR 0015 can rely on `concludes: false` and `open`.
+- [x] 3.3 Comment on #75 linking the change, and close it when the change is archived. Commented 2026-12-05; closing happens at archive.
+- [x] 3.4 Comment on nodelogicau/executive#6 that ADR 0015 can rely on `concludes: false` and `open`. Commented 2026-12-05.
 - [ ] 3.5 Record in particulars-knowledge when the change is merged: a `positions` synthesis says whether it concludes, and held-open syntheses form the `open` set (#75).
