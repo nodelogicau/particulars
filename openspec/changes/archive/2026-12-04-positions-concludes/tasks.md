@@ -32,4 +32,4 @@
   - the skill text.
 - [x] 3.3 Comment on #75 linking the change, and close it when the change is archived. Commented 2026-12-05; closing happens at archive.
 - [x] 3.4 Comment on nodelogicau/executive#6 that ADR 0015 can rely on `concludes: false` and `open`. Commented 2026-12-05.
-- [ ] 3.5 Record in particulars-knowledge when the change is merged: a `positions` synthesis says whether it concludes, and held-open syntheses form the `open` set (#75).
+- [x] 3.5 Record in particulars-knowledge when the change is merged: a `positions` synthesis says whether it concludes, and held-open syntheses form the `open` set (#75). Recorded 2026-12-05 as clm_01a24152-4922-7d23-b015-b694fbcbc927, merged in particulars-knowledge#53.

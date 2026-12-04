@@ -16,7 +16,7 @@ The object and record YAML files SHALL be the source of truth. `index.yaml` SHAL
 - **THEN** the conflict is resolved by regenerating the index, with no hand-editing
 
 ### Requirement: Index entries carry a baseline and may be extended
-Each entry SHALL carry `id` and `type`; particulars SHALL carry `uri`; claims and syntheses SHALL carry `subject`; syntheses SHALL carry `inputs`; claims that carry `basis` SHALL carry `basis`; merges SHALL carry `uris`; publishes SHALL carry `claims` and `scope`. Entries MAY additionally carry `scope`, `topics`, `timestamp`, `author`, and `document-author`, the last two mirroring the object's `source.author` and `source.document.author` as written. In a `dkf/0.1` index entries MAY additionally carry `retracted: true`, and readers of a `dkf/0.1` index SHALL honour it; in a `dkf/0.2` index entries SHALL NOT carry it, retraction being recorded in the root's `retracted` list. Implementations MAY add further fields, except that no field SHALL carry an embedding vector or any other value whose content depends on which model produced it; such values belong in an uncommitted cache as defined in `recall-query`. Future versions of this specification MAY add further entry types; consumers SHALL ignore fields and entries they do not understand. An implementation that rebuilds the index SHALL preserve entries whose `type` it does not recognise, unchanged and in their canonical order, and SHALL preserve, on entries it does regenerate, fields it does not recognise; a drift check SHALL NOT report such entries or fields as differences.
+Each entry SHALL carry `id` and `type`; particulars SHALL carry `uri`; claims and syntheses SHALL carry `subject`; syntheses SHALL carry `inputs`; claims that carry `basis` SHALL carry `basis`; syntheses that carry `concludes` SHALL carry `concludes`; merges SHALL carry `uris`; publishes SHALL carry `claims` and `scope`. Entries MAY additionally carry `scope`, `topics`, `timestamp`, `author`, and `document-author`, the last two mirroring the object's `source.author` and `source.document.author` as written. In a `dkf/0.1` index entries MAY additionally carry `retracted: true`, and readers of a `dkf/0.1` index SHALL honour it; in a `dkf/0.2` index entries SHALL NOT carry it, retraction being recorded in the root's `retracted` list. Implementations MAY add further fields, except that no field SHALL carry an embedding vector or any other value whose content depends on which model produced it; such values belong in an uncommitted cache as defined in `recall-query`. Future versions of this specification MAY add further entry types; consumers SHALL ignore fields and entries they do not understand. An implementation that rebuilds the index SHALL preserve entries whose `type` it does not recognise, unchanged and in their canonical order, and SHALL preserve, on entries it does regenerate, fields it does not recognise; a drift check SHALL NOT report such entries or fields as differences.
 
 #### Scenario: Scope filtering from the index
 - **WHEN** entries carry `scope` and `knowledge_recall` is called with `scope: public`
@@ -29,6 +29,10 @@ Each entry SHALL carry `id` and `type`; particulars SHALL carry `uri`; claims an
 #### Scenario: Staleness from the index
 - **WHEN** a claim entry carries `basis` and one of the listed objects is in the root's `retracted` list
 - **THEN** a consumer can report the claim as `stale` without opening its file
+
+#### Scenario: Open syntheses from the index
+- **WHEN** synthesis entries carry `inputs` and, where the synthesis has it, `concludes`
+- **THEN** a consumer can compute `open` for a particular without opening synthesis files
 
 #### Scenario: Unknown entry field
 - **WHEN** an entry contains a field not listed in this specification
