@@ -11,9 +11,11 @@ Defines `entry_limit` on `knowledge_recall`, by particular or by query: the cap 
 3. in recall by query only, entries marked as matched;
 4. every other entry.
 
-Within each tier, entries SHALL be taken most recent first: by descending `timestamp`, ties broken by descending id. The kept entries SHALL be returned in lineage order with `current` identified, as without the cap. The cap SHALL NOT change which entry is `current`, which entries are unsynthesised, or which are marked as matched.
+Within each tier, entries SHALL be taken most recent first: by descending `timestamp`, ties broken by descending id. The kept entries SHALL be returned in lineage order with `current` identified, as without the cap. The cap SHALL NOT change which entry is `current`, which entries are unsynthesised, which are marked as matched, or which syntheses are in `open`.
 
 When `entry_limit` is supplied, each particular in the response SHALL carry `omitted`: the number of entries the cap removed from its part of the response, `0` when it removed none. `omitted` SHALL NOT count entries removed by `author`, `scope` or `include_retracted`.
+
+In recall by query, when `entry_limit` is supplied, each particular SHALL also carry `matched_omitted`: the number of entries marked as matched that the cap removed from its part of the response, `0` when it removed none. Like `omitted`, it SHALL NOT count entries removed by `author`, `scope` or `include_retracted`. Recall by particular SHALL NOT carry `matched_omitted`.
 
 #### Scenario: The belief survives the cap
 - **WHEN** `par_T` has `syn_1` as `current`, followed in lineage order by ten later claims, and `knowledge_recall(particular_id: par_T, entry_limit: 1)` is called
@@ -54,6 +56,26 @@ When `entry_limit` is supplied, each particular in the response SHALL carry `omi
 #### Scenario: The cap applies across a merge class
 - **WHEN** `par_A` and `par_B` are merged, unsynthesised claims about each exist, and `knowledge_recall(particular_id: par_A, entry_limit: 2)` is called
 - **THEN** the two most recent unsynthesised claims across both are kept, whichever particular they are about
+
+#### Scenario: A held tension survives the cap
+- **WHEN** `par_T` has `syn_hold` with `concludes: false`, a later `reconciliation` `syn_rec` citing it as `current`, and an unsynthesised claim `clm_new`, and `knowledge_recall(particular_id: par_T, entry_limit: 2)` is called
+- **THEN** the response contains `syn_rec` and `clm_new`, `omitted` is 1, and `open` is `[syn_hold]`
+
+#### Scenario: A cut match is counted
+- **WHEN** `knowledge_recall(query: "timeout", entry_limit: 5)` resolves `par_T`, whose response holds `current`, four unsynthesised claims that don't match and one earlier claim that does, among 154 entries
+- **THEN** `par_T` returns `current` and the four unsynthesised claims, `omitted` is 149, and `matched_omitted` is 1
+
+#### Scenario: No match cut
+- **WHEN** recall by query with `entry_limit` keeps every entry of `par_T` marked as matched
+- **THEN** `par_T` carries `matched_omitted: 0`
+
+#### Scenario: No matched count by particular
+- **WHEN** `knowledge_recall(particular_id: par_T, entry_limit: 2)` is called
+- **THEN** the response carries `omitted` and does not carry `matched_omitted`
+
+#### Scenario: Filtered matches are not counted
+- **WHEN** recall by query with `scope: public` and `entry_limit: 1` resolves `par_T`, which has one `public` entry and two matched `personal` entries
+- **THEN** `matched_omitted` is 0
 
 ### Requirement: `entry_limit` is a positive integer
 `entry_limit` SHALL be an integer of at least 1. A call with any other value SHALL be refused with an error, and SHALL NOT return an empty or uncapped response.
