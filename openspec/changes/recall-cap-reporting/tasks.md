@@ -15,5 +15,5 @@
 ## 3. Close out
 
 - [x] 3.1 Verify each scenario in the delta specs is answered by a normative sentence in README.md.
-- [ ] 3.2 Open an issue on particulars-cli: build a recall's `open` from the filtered, uncapped response; add `matched_omitted` to recall by query (CLI, MCP and REST).
-- [ ] 3.3 Comment on #38 linking the change. Leave the issue open, since point 2 remains.
+- [x] 3.2 Open an issue on particulars-cli (nodelogicau/particulars-cli#44): build a recall's `open` from the filtered, uncapped response; add `matched_omitted` to recall by query (CLI, MCP and REST).
+- [x] 3.3 Comment on #38 linking the change. Leave the issue open, since point 2 remains. Commented 2026-12-05.
