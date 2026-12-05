@@ -1277,7 +1277,9 @@ thing.
 post-date it. Those later claims are not silently the new belief; they are
 surfaced as `unsynthesised` until a synthesis absorbs them. A `current`
 carrying `concludes: false` is not a belief: it is identified as **held
-open**.
+open**. A recall returns the class's `open` set limited by its `author`,
+`scope` and `include_retracted` filters, and never by `entry_limit` (see
+[Bounding a recall](#bounding-a-recall)).
 
 **A held tension stays visible after it is absorbed.** Any later synthesis
 about the particular must cite the previous `current`, even one about an
@@ -1959,7 +1961,7 @@ areas.
 
 | Tool | Description |
 |---|---|
-| `knowledge_recall(particular_id \| query, author?, scope, include_retracted, limit, entry_limit?)` | Retrieve claims and syntheses about a particular or topic, or by `author` — an id, URI, label, or alias — returning objects asserted by or reported from that particular's merge class, each carrying `relations` — a set of `asserted` and/or `reported`, never empty. Combinable with the other filters. Returns in lineage order, identifying `current` — as held open when it carries `concludes: false` — and returns each particular's `open` set. Operates across merged particulars. A `query` is first resolved to particulars and then recalled exactly as by particular, each result carrying `resolution` — `label`, `alias`, `lexical`, or `semantic` — saying how it was found (see [Recall by query](#recall-by-query)); there `limit` bounds the number of particulars. `entry_limit`, a positive integer, bounds the entries each particular returns: `current` is kept first, then unsynthesised entries, then (by query) matched ones, most recent first, and each particular reports how many the cap `omitted` (see [Bounding a recall](#bounding-a-recall)). Without it, nothing is capped. `include_retracted` governs every [withdrawn](#conflict-semantics) object — retracted or content-redacted; with it, a redacted object is returned as its file stands, without the redacted fields. |
+| `knowledge_recall(particular_id \| query, author?, scope, include_retracted, limit, entry_limit?)` | Retrieve claims and syntheses about a particular or topic, or by `author` — an id, URI, label, or alias — returning objects asserted by or reported from that particular's merge class, each carrying `relations` — a set of `asserted` and/or `reported`, never empty. Combinable with the other filters. Returns in lineage order, identifying `current` — as held open when it carries `concludes: false` — and returns each particular's `open` set, by id, limited by the filters but not by `entry_limit`, so it may name entries the cap did not return. Operates across merged particulars. A `query` is first resolved to particulars and then recalled exactly as by particular, each result carrying `resolution` — `label`, `alias`, `lexical`, or `semantic` — saying how it was found (see [Recall by query](#recall-by-query)); there `limit` bounds the number of particulars. `entry_limit`, a positive integer, bounds the entries each particular returns: `current` is kept first, then unsynthesised entries, then (by query) matched ones, most recent first, and each particular reports how many the cap `omitted` and, by query, how many matched entries it removed as `matched_omitted` (see [Bounding a recall](#bounding-a-recall)). Without it, nothing is capped. `include_retracted` governs every [withdrawn](#conflict-semantics) object — retracted or content-redacted; with it, a redacted object is returned as its file stands, without the redacted fields. |
 | `conflict_detect(particular_id \| claim_ids[])` | Return the structural `current` / `unsynthesised` / `stale` / `open` sets and a suggested synthesis priority (see [Conflict semantics](#conflict-semantics)). `open` never causes a particular to be reported. Judging actual contradiction is left to the harness. |
 | `lineage_trace(claim_id, depth)` | Traverse the provenance chain of any claim or synthesis — synthesis `inputs` by role, an inferred claim's `basis` labelled `basis`, and `superseded-by` successors — visiting each object once. Returns a structured tree. |
 
@@ -2166,6 +2168,27 @@ counted: a `public` caller learns nothing from `omitted` about how many
 query returns. The [order](#recall-by-query) counts terms against each
 particular's response before the cap applies, so adding `entry_limit`
 changes what each particular shows and nothing else.
+
+Two things the cap can cut are still reported, so that what was left out
+does not mislead:
+
+- **Held tensions.** A held-open synthesis that a later synthesis absorbed
+  is neither `current` nor unsynthesised, so it falls to the last tier. The
+  cap does not change `open`, which still names, by id, every held-open
+  synthesis that the uncapped response would contain, whether or not its
+  entry was kept. A capped recall never shows a belief as more settled than
+  an uncapped one would.
+- **Matches.** By query, each particular in a capped response also carries
+  `matched_omitted`, the number of entries marked as matched that the cap
+  removed, `0` when it removed none. Recall by query is also asked "where is
+  this mentioned", and a small cap can fill with `current` and unsynthesised
+  entries before any match. Without the count, a cut match would look like
+  no match. Recall by particular marks nothing as matched and does not carry
+  it.
+
+Both are counted against the uncapped response, after the filters, like
+`omitted`: neither reveals an entry that `author`, `scope` or
+`include_retracted` removed.
 
 Without `entry_limit`, nothing is capped, and an implementation does not
 choose a cap of its own: a default that differed between implementations
