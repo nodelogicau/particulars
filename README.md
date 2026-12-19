@@ -48,7 +48,7 @@ the other.
 **Episodic** and **procedural** memory are outside the format. An event can
 be a particular and have claims made about it, but a log of what happened is
 not DKF's job. Such a log can be kept in
-[episodes](https://github.com/nodelogicau/episodes), the family's draft format
+[episodes](https://github.com/nodelogicau/episodes), the family's format
 for episodic memory. A claim may cite an episode as its source document:
 `document.ref` names the episode's id and `document.author` is the episode's
 standpoint, so *reported from* works across the two formats. The coupling
@@ -56,9 +56,12 @@ runs one way. Episodes cites nothing in DKF, and no DKF validator resolves an
 episode reference. Nor is know-how DKF's job, the habits and practised skills
 a person exercises rather than recalls. A harness's own know-how lives in
 skill files and prompts, and a workspace's [conventions document](#dkfmd)
-addresses an agent without constraining anything. Procedural memory could get
-a specification of its own. Why the family models memory as several kinds,
-and what each is for, is argued in
+addresses an agent without constraining anything. Written procedures have a
+profile of their own, [technes](https://github.com/nodelogicau/technes), a
+profile of Agent Skills in which a skill names the claims it rests on. That
+coupling also runs one way: DKF defines no field for a skill, and no DKF
+validator checks one. Why the family models memory as several kinds, and what
+each is for, is argued in
 [Forgetting](https://github.com/nodelogicau/forgetting).
 
 ---
@@ -2883,12 +2886,15 @@ reference implementation, whose feedback shaped this text ·
 [intentions](https://github.com/nodelogicau/intentions), the format that
 composes with this one for the prospective layer — see [Purpose](#purpose),
 introduced at [intentions.fyi](https://intentions.fyi) ·
-[episodes](https://github.com/nodelogicau/episodes), the draft format for
+[episodes](https://github.com/nodelogicau/episodes), the format for
 what happened, which a claim may cite as its source — see
 [Purpose](#purpose), introduced at [episodes.fyi](https://episodes.fyi) ·
+[technes](https://github.com/nodelogicau/technes), the profile of Agent Skills
+for how things are done, in which a skill names the claims it rests on — see
+[Purpose](#purpose), introduced at [technes.fyi](https://technes.fyi) ·
 [Forgetting](https://github.com/nodelogicau/forgetting), the whitepaper on
-why the family models memory as several kinds, which belongs to neither
-format, at [forgetting.fyi](https://forgetting.fyi).
+why the family models memory as several kinds, which belongs to none of
+them, at [forgetting.fyi](https://forgetting.fyi).
 
 ---
 
